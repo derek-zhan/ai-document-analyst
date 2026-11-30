@@ -1,15 +1,24 @@
 import os
 from functools import lru_cache
-from typing import Literal
+from typing import Literal, Annotated
+
+from pydantic import StringConstraints
 
 from fastapi import Depends, FastAPI, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 app = FastAPI(title="AI Document Analyst", version="0.1.0")
 
 
 class AnalyzeRequest(BaseModel):
-    text: str = Field(min_length=10, max_length=20000)
+    text: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True,
+            min_length=10,
+            max_length=20_000,
+        ),
+    ]
 
 class StatsRequest(BaseModel):
     text: str = Field(min_length=10)
