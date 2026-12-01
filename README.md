@@ -25,7 +25,12 @@ pytest -q
 
 ## Enable a real LLM (optional, incurs API usage costs)
 
-Create `.env` from `.env.example`, set `USE_LLM=1` and a real `OPENAI_API_KEY`, then launch with:
+Create `.env` from `.env.example` and set `USE_LLM=1`. Claude is the default provider:
+
+- `LLM_PROVIDER=anthropic` (default) needs `ANTHROPIC_API_KEY`; model via `ANTHROPIC_MODEL` (default `claude-opus-5-5`).
+- `LLM_PROVIDER=openai` needs `OPENAI_API_KEY`; model via `OPENAI_MODEL`.
+
+Then launch with:
 
 ```bash
 set -a; source .env; set +a
