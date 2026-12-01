@@ -115,3 +115,11 @@ def test_analyze_returns_usage_from_provider():
 def test_mock_analyze_reports_zero_cost():
     usage = client.post("/analyze", json={"text": "This calibration report measures a device."}).json()["usage"]
     assert usage == {"model": "mock", "input_tokens": 0, "output_tokens": 0, "estimated_cost_usd": 0.0, "latency_ms": usage["latency_ms"]}
+
+
+from app.main import refusal_fallback_kwargs
+
+
+def test_refusal_fallback_only_for_supported_models():
+    assert refusal_fallback_kwargs("claude-haiku-5-5") == {}
+    assert refusal_fallback_kwargs("claude-opus-5-5")["fallbacks"] == "default"

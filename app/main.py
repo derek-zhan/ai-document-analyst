@@ -56,6 +56,14 @@ def estimate_cost_usd(model: str, input_tokens: int, output_tokens: int) -> floa
     return round((input_tokens * input_price + output_tokens * output_price) / 1_000_000, 6)
 
 
+def refusal_fallback_kwargs(model: str) -> dict:
+    """Server-side refusal fallback: if the model declines on safety grounds, the API
+    retries on a fallback model. Haiku models have no server-side fallback, so skip it there."""
+    if model.startswith("claude-haiku"):
+        return {}
+    return {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
+
+
 class Usage(BaseModel):
     model: str
     input_tokens: int
@@ -86,12 +94,11 @@ class ClaudeAnalyzer:
         from anthropic import AsyncAnthropic
 
         client = AsyncAnthropic()  # reads ANTHROPIC_API_KEY from the environment
+        model = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
         response = await client.beta.messages.parse(
-            model=os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5"),
+            model=model,
             max_tokens=16000,
-            # If the model declines on safety grounds, the API retries on a fallback model.
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
+            **refusal_fallback_kwargs(model),
             system=SYSTEM_PROMPT,
             messages=[{"role": "user", "content": text}],
             output_format=Analysis,
