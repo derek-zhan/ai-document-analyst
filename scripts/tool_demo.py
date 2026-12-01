@@ -29,9 +29,12 @@ import os
 import sys
 
 from anthropic import Anthropic
+from dotenv import load_dotenv
 
-# Reusing the price table from the API also loads .env (ANTHROPIC_API_KEY, ANTHROPIC_MODEL).
-from app.main import estimate_cost_usd, refusal_fallback_kwargs
+from app.analyzers import refusal_fallback_kwargs
+from app.pricing import estimate_cost_usd
+
+load_dotenv()  # ANTHROPIC_API_KEY, ANTHROPIC_MODEL from .env
 
 MODEL = os.getenv("ANTHROPIC_MODEL", "claude-opus-5-5")
 
@@ -145,7 +148,7 @@ def ask(question: str) -> str:
             system="You answer questions about calibration devices. Use tools for device facts; never invent specs.",
             tools=TOOLS,
             messages=messages,
-            # Refusal fallback where the model supports it (see app/main.py).
+            # Refusal fallback where the model supports it (see app/analyzers.py).
             **refusal_fallback_kwargs(MODEL),
         )
 

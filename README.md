@@ -1,20 +1,76 @@
-# AI Document Analyst (Week 1 starter)
+# AI Document Analyst
 
-Python 3.11+ recommended. Starts in **mock mode**, so no API key or paid requests are needed.
+A FastAPI service that analyzes technical documents (calibration reports, manuals) with an LLM and returns a typed result: document type, summary, keywords and action items, plus token usage and estimated cost for every call.
+
+Part of a four-week Applied AI portfolio project. This is the Week 1 foundation; retrieval (RAG), agents and a UI come next.
+
+## Features
+
+- `POST /analyze`: structured document analysis, validated by Pydantic on the way in and on the way out
+- **Claude by default** (Anthropic SDK structured outputs), with OpenAI switchable through one setting
+- **Mock mode** (the default): runs with no API key and no cost
+- **Token, cost and latency** reported in every response and logged
+- **Safe failures:** provider errors become a generic `502`; error details never reach clients or logs
+- **Tool calling demo:** a manual tool-use loop with a read-only `get_device_specs` tool ([scripts/tool_demo.py](scripts/tool_demo.py))
+- 48 automated tests; none of them call a paid API
 
 ## Setup
 
+Python 3.11 or newer.
+
 ```bash
 python3 -m venv .venv
-source .venv/bin/activate  # Windows PowerShell: .venv\\Scripts\\Activate.ps1
+source .venv/bin/activate  # Windows PowerShell: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000/docs to try `POST /analyze`.
+Open http://127.0.0.1:8000/docs to try the API.
+
+## Sample requests
 
 ```bash
-curl -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -d '{"text":"The calibration report indicates a 3.2% measurement deviation. The device requires recalibration before deployment."}'
+curl -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' \
+  -d '{"text":"The calibration report indicates a 3.2% measurement deviation. The device requires recalibration before deployment."}'
+```
+
+Response (real-LLM mode):
+
+```json
+{
+  "document_type": "calibration_report",
+  "summary": "...",
+  "keywords": ["calibration", "measurement deviation"],
+  "action_items": ["Recalibrate the device before deployment"],
+  "usage": {"model": "claude-opus-5-5", "input_tokens": 180, "output_tokens": 95,
+            "estimated_cost_usd": 0.00262, "latency_ms": 2140}
+}
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health` | Liveness check |
+| `POST /analyze` | Analyze a document (10–20,000 characters) |
+| `POST /stats` | Word and character counts |
+
+## Configuration
+
+Copy `.env.example` to `.env`. The app loads it automatically; variables already set in your shell take priority. Never commit `.env`.
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `USE_LLM` | `0` | `1` calls a real model (paid); anything else uses mock mode |
+| `LLM_PROVIDER` | `anthropic` | `anthropic` or `openai` |
+| `ANTHROPIC_API_KEY` | none | Required when the provider is `anthropic` |
+| `ANTHROPIC_MODEL` | `claude-opus-5-5` | Any Claude model ID, e.g. `claude-haiku-5-5` for low cost |
+| `OPENAI_API_KEY` / `OPENAI_MODEL` | none / `gpt-5.1-mini` | Used when the provider is `openai` |
+
+## Tool calling demo
+
+Makes real, paid API calls (about $0.01 per question on Opus):
+
+```bash
+python -m scripts.tool_demo "Compare the tolerances of CAL-200 and PRS-310"
 ```
 
 ## Tests
@@ -23,29 +79,17 @@ curl -X POST http://127.0.0.1:8000/analyze -H 'Content-Type: application/json' -
 pytest -q
 ```
 
-## Enable a real LLM (optional, incurs API usage costs)
+Tests always run in mock mode or with fake SDK clients, even if `.env` sets `USE_LLM=1`.
 
-Create `.env` from `.env.example` and set `USE_LLM=1`. Claude is the default provider:
+## Project layout
 
-- `LLM_PROVIDER=anthropic` (default) needs `ANTHROPIC_API_KEY`; model via `ANTHROPIC_MODEL` (default `claude-opus-5-5`).
-- `LLM_PROVIDER=openai` needs `OPENAI_API_KEY`; model via `OPENAI_MODEL`.
-
-Then launch with:
-
-```bash
-set -a; source .env; set +a
-uvicorn app.main:app --reload
 ```
-
-For Windows PowerShell, set the variables in your shell instead. Never commit `.env`.
-
-## Exercises
-
-1. Add a word count and character count to a separate utility module.
-2. Add a `/stats` endpoint.
-3. Implement a `GET /health` test and invalid-input tests.
-4. Add a latency log around model calls.
-5. Make the mock analyzer return action items using simple rules.
-6. Add tests using dependency overrides to simulate provider errors.
-
-The mock mode intentionally does not provide genuine summarization. It allows you to build and test the API without model costs.
+app/
+  main.py       HTTP routes, logging, error mapping
+  schemas.py    Pydantic request/response models
+  analyzers.py  Mock, Claude and OpenAI analyzers + provider selection
+  pricing.py    Token prices and cost estimates
+scripts/
+  tool_demo.py  Manual tool-calling loop (Day 4)
+tests/          pytest suite (API, analyzers, pricing, tool demo, health client)
+```
