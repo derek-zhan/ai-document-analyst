@@ -1,0 +1,32 @@
+CALIBRATION CERTIFICATE
+Certificate no.: OML-CC-2026-0611
+Orbis Metrology Labs - Calibration Laboratory
+SYNTHETIC DEMO DOCUMENT - fictional company and data
+
+INSTRUMENT
+Device: PRS-310 Pressure Sensor
+Serial number: PRS310-31102
+Asset ID: A-2002
+Location: Production Line 4
+
+CALIBRATION DETAILS
+Date of calibration: 2026-06-11
+Technician: M. Lindqvist
+Reference standard: CAL-200, serial CAL200-20418
+Procedure: SOP-014 Pressure Calibration
+Tolerance: ±0.35 bar (±0.1% of full scale)
+
+RESULTS (as found = as left)
+Applied (bar)   Reading (bar)   Error (bar)   Result
+0.0             0.02            +0.02         Pass
+50.0            50.06           +0.06         Pass
+100.0           100.09          +0.09         Pass
+150.0           150.11          +0.11         Pass
+200.0           200.14          +0.14         Pass
+
+Note: points above 200 bar were not tested because the reference calibrator
+(CAL-200) has a range of 0 to 200 bar. The sensor's range is 0 to 350 bar.
+
+CONCLUSION
+Overall result: PASS (0 to 200 bar only).
+Next calibration due: 2028-06-11.

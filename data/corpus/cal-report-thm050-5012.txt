@@ -1,0 +1,32 @@
+CALIBRATION CERTIFICATE
+Certificate no.: OML-CC-2026-0804
+Orbis Metrology Labs - Calibration Laboratory
+SYNTHETIC DEMO DOCUMENT - fictional company and data
+
+INSTRUMENT
+Device: THM-050 Thermometer Probe
+Serial number: THM050-5012
+Asset ID: A-3001
+Location: Curing Oven 2
+
+CALIBRATION DETAILS
+Date of calibration: 2026-08-04
+Technician: J. Okafor
+Method: comparison in stirred liquid bath against reference SPRT (SOP-031)
+Reference standard: SPRT-25, certificate ORB-SPRT-2026-011
+Tolerance: ±0.05 °C
+
+RESULTS (as found = as left, no adjustment possible on Pt100 probes)
+Set point (°C)   Reference (°C)   Probe (°C)   Error (°C)   Result
+-40              -40.003          -40.013      -0.010       Pass
+0                0.001            0.021        +0.020       Pass
+50               50.002           50.032       +0.030       Pass
+100              100.004          100.044      +0.040       Pass
+140              140.001          140.049      +0.048       Pass
+
+CONCLUSION
+Overall result: PASS.
+Next calibration due: 2027-02-04.
+Remark: the error at 140 °C (+0.048 °C) is 96% of the tolerance. The probe is
+close to its limit. Recommend an ice-point check (0 °C) after 3 months, and
+replacement if the error at 140 °C exceeds the tolerance at the next calibration.

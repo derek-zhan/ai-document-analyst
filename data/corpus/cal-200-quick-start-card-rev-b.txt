@@ -1,0 +1,15 @@
+CAL-200 PRESSURE CALIBRATOR - QUICK START CARD
+Document: OML-QS-200 | Revision B | Issued 2025-01-15
+Orbis Metrology Labs
+SYNTHETIC DEMO DOCUMENT - fictional company and data
+
+1. Insert 4 x AA batteries.
+2. Press and hold POWER for 2 seconds.
+3. Warm-up: wait 15 minutes before taking readings.
+4. Vent the port and press ZERO.
+5. Connect the device under test. Apply pressure and press HOLD to record.
+6. Maximum pressure: 220 bar. Above this the display shows E-101.
+
+Error E-106: restart the instrument. If the error returns, send it for service.
+
+Keep this card with the instrument.

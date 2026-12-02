@@ -1,0 +1,8 @@
+asset_id,device,serial_number,location,last_calibration,next_due,status,notes
+A-1001,CAL-200,CAL200-20418,Lab 1,2026-03-12,2027-03-12,In service,Reference calibrator. Firmware 3.1.4
+A-1002,CAL-250,CAL250-11003,Lab 1,2025-11-20,2026-11-20,In service,Reference calibrator
+A-2001,PRS-310,PRS310-31077,Line 3,2026-05-20,2027-05-20,Restricted - pending QA,OOT 2026-05-20; interval reduced to 12 months
+A-2002,PRS-310,PRS310-31102,Line 4,2026-06-11,2028-06-11,In service,
+A-2003,PRS-310,PRS310-31088,Line 5,2025-02-14,2027-02-14,In service,
+A-3001,THM-050,THM050-5012,Curing Oven 2,2026-08-04,2027-02-04,In service,Close to tolerance at 140 °C
+A-3002,THM-050,THM050-5019,Curing Oven 3,2026-01-15,2026-07-15,In service,
