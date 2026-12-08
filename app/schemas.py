@@ -44,3 +44,24 @@ class AnalyzeResponse(Analysis):
 class Stats(BaseModel):
     word_count: int
     character_count: int
+
+
+class SearchRequest(BaseModel):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=500)]
+    k: int = Field(default=5, ge=1, le=20)
+
+
+class SearchHit(BaseModel):
+    """One retrieved chunk. id/source/page are what a RAG answer will cite (Day 9)."""
+
+    id: str
+    source: str
+    page: int
+    title: str
+    text: str
+    score: float  # cosine similarity: higher = closer in meaning (not a probability)
+
+
+class SearchResponse(BaseModel):
+    query: str
+    hits: list[SearchHit]

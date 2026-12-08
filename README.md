@@ -12,7 +12,9 @@ Part of a four-week Applied AI portfolio project. This is the Week 1 foundation;
 - **Token, cost and latency** reported in every response and logged
 - **Safe failures:** provider errors become a generic `502`; error details never reach clients or logs
 - **Tool calling demo:** a manual tool-use loop with a read-only `get_device_specs` tool ([scripts/tool_demo.py](scripts/tool_demo.py))
-- 48 automated tests; none of them call a paid API
+- **Semantic search:** `POST /search` over the document corpus, using local embeddings (no API key, no cost)
+- **Retrieval evaluation:** 25 labelled questions with hit@k, recall@k and MRR, broken down by question type
+- 80 automated tests; none of them call a paid API or download a model
 
 ## Setup
 
@@ -52,6 +54,29 @@ Response (real-LLM mode):
 | `GET /health` | Liveness check |
 | `POST /analyze` | Analyze a document (10–20,000 characters) |
 | `POST /stats` | Word and character counts |
+| `POST /search` | Semantic search over the corpus: `{"query": "...", "k": 5}` |
+
+## Semantic search (Day 7)
+
+```bash
+python -m app.ingest                 # corpus -> data/processed/chunks.jsonl
+python -m app.retrieval              # embed chunks -> data/processed/index_*.{npy,json}
+python -m scripts.eval_retrieval     # metrics + every miss, saved to data/eval/results/
+```
+
+Chunks are embedded with `BAAI/bge-small-en-v1.5` via fastembed (ONNX on CPU, ~70 MB downloaded once). Search is exact cosine similarity in numpy: for ~100 chunks this takes well under a millisecond, so a vector database would add complexity without benefit. The index records which model built it and refuses to load with a different one.
+
+Baseline on the 22 answerable questions in [data/eval/retrieval_questions.jsonl](data/eval/retrieval_questions.jsonl):
+
+| k = 5 | n | hit@k | recall@k | MRR |
+|---|---|---|---|---|
+| overall | 22 | 0.91 | 0.80 | 0.58 |
+| similar devices (CAL-200 vs CAL-250) | 5 | 0.80 | 0.80 | 0.33 |
+| exact identifiers (E-106, AD-250-NPT) | 5 | 0.80 | 0.80 | 0.41 |
+| single fact | 7 | 1.00 | 1.00 | 0.69 |
+| multi-hop | 5 | 1.00 | 0.53 | 0.84 |
+
+Weak spots: near-identical devices and exact identifiers (low MRR), and multi-hop questions, which find one of the needed documents but not all. Similarity scores also can't tell an unanswerable question apart (0.58–0.79 vs 0.70–0.87 for answerable ones).
 
 ## Configuration
 
@@ -89,7 +114,12 @@ app/
   schemas.py    Pydantic request/response models
   analyzers.py  Mock, Claude and OpenAI analyzers + provider selection
   pricing.py    Token prices and cost estimates
+  ingest.py     Load, clean and chunk the corpus (Day 6)
+  embeddings.py Embedder interface + local fastembed model (Day 7)
+  retrieval.py  Vector index: build, save/load, cosine search (Day 7)
+  retrieval_eval.py  hit@k, recall@k, MRR (Day 7)
 scripts/
   tool_demo.py  Manual tool-calling loop (Day 4)
+  eval_retrieval.py  Run the retrieval evaluation (Day 7)
 tests/          pytest suite (API, analyzers, pricing, tool demo, health client)
 ```
