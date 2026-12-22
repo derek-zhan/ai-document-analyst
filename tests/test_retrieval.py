@@ -10,7 +10,18 @@ from fastapi.testclient import TestClient
 from app.embeddings import normalize
 from app.ingest import Chunk
 from app.main import app
-from app.retrieval import IndexMismatch, Retriever, VectorIndex, get_retriever
+from app.keyword import BM25Index, tokenize
+from app.retrieval import (
+    HybridRetriever,
+    IndexMismatch,
+    KeywordRetriever,
+    SemanticRetriever,
+    VectorIndex,
+    build_retrievers,
+    get_retrievers,
+    reciprocal_rank_fusion,
+)
+from app.schemas import SearchHit
 from app.retrieval_eval import EvalQuestion, evaluate, hit_at_k, recall_at_k, reciprocal_rank, summarize
 
 
@@ -46,7 +57,7 @@ CHUNKS = [
 @pytest.fixture
 def retriever():
     embedder = FakeEmbedder()
-    return Retriever(VectorIndex.build(CHUNKS, embedder), embedder)
+    return SemanticRetriever(VectorIndex.build(CHUNKS, embedder), embedder)
 
 
 # --- normalize -------------------------------------------------------------------
@@ -89,7 +100,7 @@ def test_retriever_refuses_mismatched_embedder(retriever):
         model_name = "other"
 
     with pytest.raises(IndexMismatch):
-        Retriever(retriever.index, Other())
+        SemanticRetriever(retriever.index, Other())
 
 
 def test_index_rejects_chunk_vector_count_mismatch():
@@ -99,42 +110,99 @@ def test_index_rejects_chunk_vector_count_mismatch():
 
 # --- metrics ---------------------------------------------------------------------
 
-def test_metrics():
+def test_metrics_with_evidence_groups():
     retrieved = ["a", "b", "c"]
-    assert hit_at_k(retrieved, ["c", "z"]) == 1.0
-    assert hit_at_k(retrieved, ["z"]) == 0.0
-    assert recall_at_k(retrieved, ["a", "c", "z", "y"]) == 0.5
-    assert reciprocal_rank(retrieved, ["b"]) == 0.5
-    assert reciprocal_rank(retrieved, ["z"]) == 0.0
+    # Any chunk in a group satisfies it.
+    assert hit_at_k(retrieved, [["z", "c"]]) == 1.0
+    assert hit_at_k(retrieved, [["z"]]) == 0.0
+    # Two of four groups satisfied (alternatives in one group don't count twice).
+    assert recall_at_k(retrieved, [["a", "b"], ["c"], ["z"], ["y"]]) == 0.5
+    assert reciprocal_rank(retrieved, [["z"], ["b"]]) == 0.5
+    assert reciprocal_rank(retrieved, [["z"]]) == 0.0
 
 
 def test_summarize_excludes_unanswerable_questions(retriever):
     questions = [
-        EvalQuestion(id="1", category="fact", question="warm-up time", relevant=["manual.pdf#p1#c0"]),
-        EvalQuestion(id="2", category="none", question="price", relevant=[]),
+        EvalQuestion(id="1", category="fact", question="warm-up time", evidence=[["manual.pdf#p1#c0"]]),
+        EvalQuestion(id="2", category="none", question="price", evidence=[]),
     ]
     summary = summarize(evaluate(retriever, questions, k=1))
     assert summary["overall"] == {"n": 1, "hit": 1.0, "recall": 1.0, "mrr": 1.0}
     assert "none" not in summary
 
 
+# --- keyword search (BM25) -------------------------------------------------------
+
+def test_tokenize_keeps_identifiers_whole_and_split():
+    tokens = tokenize("What does error E-106 mean on the CAL-200?")
+    assert "e-106" in tokens and "cal-200" in tokens  # exact identifier
+    assert "106" in tokens and "cal" in tokens  # parts, for partial matches
+    assert "what" not in tokens and "the" not in tokens  # stopwords dropped
+
+
+def test_bm25_rare_terms_outweigh_common_ones():
+    chunks = [
+        Chunk(source="a", page=1, index=0, text="pressure pressure pressure sensor"),
+        Chunk(source="b", page=1, index=0, text="pressure snubber"),
+        Chunk(source="c", page=1, index=0, text="pressure gauge"),
+    ]
+    scores = BM25Index(chunks).scores("pressure snubber")
+    assert scores[1] == max(scores)  # "snubber" is rare, so it decides the ranking
+
+
+def test_keyword_search_finds_exact_id_and_skips_non_matches():
+    hits = KeywordRetriever(CHUNKS).search("E-106", k=5)
+    assert [h.id for h in hits] == ["manual.pdf#p2#c0"]  # chunks with no shared word aren't returned
+
+
+# --- fusion ----------------------------------------------------------------------
+
+def _hits(*ids):
+    return [SearchHit(id=i, source="s", page=1, title="", text="", score=0.0) for i in ids]
+
+
+def test_rrf_rewards_agreement_between_rankings():
+    fused = reciprocal_rank_fusion([_hits("a", "b", "c"), _hits("c", "b", "d")], rrf_k=60)
+    ids = [h.id for h in fused]
+    # b is 2nd in both lists; it beats a and d, which are 1st or 3rd in only one list.
+    assert ids.index("b") < ids.index("a") and ids.index("b") < ids.index("d")
+    assert fused[0].score == pytest.approx(1 / 61 + 1 / 63, abs=1e-4)  # c: 3rd + 1st
+    assert set(ids) == {"a", "b", "c", "d"}
+
+
+def test_hybrid_returns_k_fused_hits(retriever):
+    hybrid = HybridRetriever(retriever, KeywordRetriever(CHUNKS))
+    hits = hybrid.search("error E-106 temperature", k=2)
+    assert len(hits) == 2
+    assert hits[0].id == "manual.pdf#p2#c0"
+
+
 # --- API -------------------------------------------------------------------------
 
 @pytest.fixture
 def client(retriever):
-    app.dependency_overrides[get_retriever] = lambda: retriever
+    retrievers = build_retrievers(retriever.index, retriever.embedder)
+    app.dependency_overrides[get_retrievers] = lambda: retrievers
     yield TestClient(app)
     app.dependency_overrides.clear()
 
 
-def test_search_endpoint(client):
-    response = client.post("/search", json={"query": "error E-106", "k": 1})
+@pytest.mark.parametrize("mode", ["semantic", "keyword", "hybrid"])
+def test_search_endpoint_modes(client, mode):
+    response = client.post("/search", json={"query": "error E-106", "k": 1, "mode": mode})
     assert response.status_code == 200
     body = response.json()
+    assert body["mode"] == mode
     assert body["hits"][0]["id"] == "manual.pdf#p2#c0"
     assert set(body["hits"][0]) == {"id", "source", "page", "title", "text", "score"}
 
 
-@pytest.mark.parametrize("payload", [{"query": ""}, {"query": "ok", "k": 0}, {"query": "ok", "k": 21}])
+def test_search_defaults_to_hybrid(client):
+    assert client.post("/search", json={"query": "error E-106"}).json()["mode"] == "hybrid"
+
+
+@pytest.mark.parametrize(
+    "payload", [{"query": ""}, {"query": "ok", "k": 0}, {"query": "ok", "k": 21}, {"query": "ok", "mode": "fuzzy"}]
+)
 def test_search_endpoint_validates_input(client, payload):
     assert client.post("/search", json=payload).status_code == 422

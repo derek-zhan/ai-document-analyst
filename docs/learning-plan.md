@@ -27,10 +27,12 @@ Interviewers remember a **process** more than a list of features. Tell every par
 | Metric | Value | Day |
 |---|---|---|
 | Corpus | 16 documents (6 PDFs) → 66 chunks | 6 |
-| Tests | 80, none call a paid API or download a model | 7 |
-| Semantic retrieval, k=5 | hit 0.91 · recall 0.80 · MRR 0.58 | 7 |
-| Weakest categories | similar devices MRR 0.33, exact IDs MRR 0.41, multi-hop recall 0.53 | 7 |
-| Hybrid retrieval, k=5 | _fill in_ | 8 |
+| Tests | 89, none call a paid API or download a model | 8 |
+| Semantic retrieval, k=5 | hit 1.00 · recall 0.89 · MRR 0.73 | 7 (re-measured with fixed labels on 8) |
+| Keyword (BM25), k=5 | hit 0.95 · recall 0.91 · MRR 0.75 | 8 |
+| **Hybrid (RRF), k=5** | **hit 1.00 · recall 0.92 · MRR 0.84** | 8 |
+| Weakest spot | multi-hop recall 0.63: finds some, not all, of the needed documents | 8 |
+| Label fix | Day 7 labels under-reported semantic MRR (0.58 → 0.73 once alternatives were allowed) | 8 |
 | Answer faithfulness / correct refusals | _fill in_ | 10 |
 | Cost and latency per answer | _fill in_ | 13 |
 
@@ -85,17 +87,28 @@ Interviewers remember a **process** more than a list of features. Tell every par
   - Store the model name with the index: vectors from different models aren't comparable, and mixing them fails silently.
   - **Evaluate retrieval separately from generation:** if the right chunk isn't retrieved, no prompt can fix the answer.
   - Metrics: hit@k (found anything), recall@k (found everything needed; this is the one that matters for multi-hop), MRR (how high it ranks).
-- **Say it:** "Before writing any answer prompt, I built a labelled question set and measured retrieval alone. Semantic search got 0.91 hit@5, but MRR was only 0.33 on near-duplicate products and 0.41 on exact part numbers, and multi-hop recall was 0.53. That breakdown told me exactly what to fix next."
+- **Say it:** "Before writing any answer prompt, I built a labelled question set and measured retrieval alone, broken down by question type. Semantic search found something relevant for every question in the top 5, but ranking was weaker on exact part numbers (MRR 0.61) and near-duplicate products (0.63), and multi-hop questions only retrieved about half the documents they need. That breakdown told me what to fix next."
+- **Note:** the first Day 7 numbers (MRR 0.58) were too pessimistic because of incomplete labels; see Day 8.
 - **Be ready for:**
   - *Why not Pinecone/pgvector?* 66 vectors; exact search is faster and simpler. I'd move to pgvector once data needs to live in a database or reaches hundreds of thousands of vectors.
   - *Why a local model?* Free, private, no key; it sits behind an interface, so swapping to Voyage or OpenAI is one class.
   - *Can the similarity score detect "no answer"?* No: unanswerable questions scored up to 0.79, overlapping answerable ones. The answer step has to decide.
 
-### Day 8: Hybrid search
-- **Build:** BM25 keyword search; merge it with semantic search using Reciprocal Rank Fusion (RRF); re-run the Day 7 eval and compare.
-- **Learn:** keyword search wins on exact identifiers and semantic search wins on paraphrase; RRF merges *ranks*, not scores (the two score scales aren't comparable); tokenization matters for IDs like `E-106`.
-- **Say it:** "Semantic search missed exact part numbers, so I added BM25 and fused the rankings with RRF. The exact-ID category went from X to Y without hurting the others."
-- **Be ready for:** *Why RRF over a weighted score sum?* No score normalization or tuning needed, and it's robust. *What's BM25?* TF-IDF with saturation and document-length normalization.
+### Day 8: Hybrid search ✅
+- **Build:** BM25 keyword search from scratch with an identifier-aware tokenizer; Reciprocal Rank Fusion; `mode` = semantic / keyword / hybrid on `/search`; the eval compares all three side by side; labels switched to evidence groups.
+- **Learn:**
+  - **BM25** = term frequency (with diminishing returns, `k1`) × rarity (IDF) ÷ chunk length (`b`). A rare word like `SNB-310` outweighs a common one like `pressure`.
+  - **Tokenization is a design decision.** A default tokenizer splits `E-106` into `e` and `106`, which match half the corpus. Keeping identifiers whole (and also indexing their parts) is what makes keyword search good at IDs.
+  - **RRF** merges *rank positions*: score = Σ 1/(60 + rank). Raw scores can't be added (cosine 0–1, BM25 0–30). The constant 60 rewards chunks that *both* methods like over a chunk only one method puts first.
+  - **Hybrid is a consensus, not a max.** On "By when must SNB-310 be installed?", keyword ranked the answer 3rd and semantic 5th, so hybrid put it 4th. Fusion improves the average but can lose individual cases to the better single method. Reranking (Day 11) addresses that.
+  - **Audit your labels.** The first comparison showed "misses" that were actually correct: the CAL-250 warm-up appears in three chunks, but the label listed one. Evidence groups (one chunk needed from each group, any chunk in a group counts) fixed it. Day 7 semantic MRR went from 0.58 to 0.73 **without any code change**. Bad labels can mislead you more than a bad model.
+  - **No tuning on the test set.** `k1=1.5`, `b=0.75` and `rrf_k=60` are standard defaults. With 22 questions, tuning them would just overfit this eval.
+- **Say it:** "Semantic search is good at paraphrase but weak on exact identifiers, so I added BM25 with a tokenizer that keeps part numbers like AD-250-NPT whole, and merged the two rankings with Reciprocal Rank Fusion. MRR went from 0.73 to 0.84, so the right chunk now usually ranks first or second. Along the way I found my eval labels were wrong: several facts appear in more than one chunk, and I'd only labelled one. Fixing that changed the baseline more than any model change would have."
+- **Be ready for:**
+  - *Why RRF instead of a weighted sum of scores?* The scores are on different scales and their distributions shift per query. RRF needs no normalization and no tuning, and it's robust. The trade-off is that it throws away score gaps: BM25 was very confident about AD-250-NPT (21 vs 13), and RRF ignores that.
+  - *Why write BM25 yourself?* It's about 60 lines and I needed control over tokenization. In production I'd use the search engine's built-in BM25 (OpenSearch, Postgres full-text, or `rank_bm25`).
+  - *What's still failing?* Multi-hop recall of 0.63. "Which installed PRS-310s are in the defective batch?" finds the supplier letter but not the asset-register rows, because the question never mentions the serial numbers. That needs query decomposition or an agent that searches twice (Days 11 and 16).
+  - *Is a 0.11 MRR gain real with 22 questions?* It's directional, not statistically solid; one question moves a category score by 0.2. It's consistent across categories and k values, which is why I trust the direction. A bigger eval set is a cheap next step.
 
 ### Day 9: Grounded answers with citations
 - **Build:** `/ask`: retrieve → prompt with numbered sources → answer with citations to chunk IDs → refuse when the sources don't contain the answer.

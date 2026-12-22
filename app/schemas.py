@@ -49,6 +49,7 @@ class Stats(BaseModel):
 class SearchRequest(BaseModel):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=500)]
     k: int = Field(default=5, ge=1, le=20)
+    mode: Literal["semantic", "keyword", "hybrid"] = "hybrid"
 
 
 class SearchHit(BaseModel):
@@ -59,9 +60,12 @@ class SearchHit(BaseModel):
     page: int
     title: str
     text: str
-    score: float  # cosine similarity: higher = closer in meaning (not a probability)
+    # Higher = better, but the scale depends on the mode: cosine similarity (semantic),
+    # BM25 score (keyword) or RRF score (hybrid). Compare scores within one mode only.
+    score: float
 
 
 class SearchResponse(BaseModel):
     query: str
+    mode: str
     hits: list[SearchHit]

@@ -12,9 +12,9 @@ Part of a four-week Applied AI portfolio project. This is the Week 1 foundation;
 - **Token, cost and latency** reported in every response and logged
 - **Safe failures:** provider errors become a generic `502`; error details never reach clients or logs
 - **Tool calling demo:** a manual tool-use loop with a read-only `get_device_specs` tool ([scripts/tool_demo.py](scripts/tool_demo.py))
-- **Semantic search:** `POST /search` over the document corpus, using local embeddings (no API key, no cost)
-- **Retrieval evaluation:** 25 labelled questions with hit@k, recall@k and MRR, broken down by question type
-- 80 automated tests; none of them call a paid API or download a model
+- **Hybrid search:** `POST /search` combining local embeddings and BM25 keyword search with rank fusion (no API key, no cost)
+- **Retrieval evaluation:** 25 labelled questions with hit@k, recall@k and MRR, comparing search modes by question type
+- 89 automated tests; none of them call a paid API or download a model
 
 ## Setup
 
@@ -54,29 +54,36 @@ Response (real-LLM mode):
 | `GET /health` | Liveness check |
 | `POST /analyze` | Analyze a document (10–20,000 characters) |
 | `POST /stats` | Word and character counts |
-| `POST /search` | Semantic search over the corpus: `{"query": "...", "k": 5}` |
+| `POST /search` | Search the corpus: `{"query": "...", "k": 5, "mode": "hybrid"}` (or `semantic`, `keyword`) |
 
-## Semantic search (Day 7)
+## Search (Days 7–8)
 
 ```bash
 python -m app.ingest                 # corpus -> data/processed/chunks.jsonl
 python -m app.retrieval              # embed chunks -> data/processed/index_*.{npy,json}
-python -m scripts.eval_retrieval     # metrics + every miss, saved to data/eval/results/
+python -m scripts.eval_retrieval     # compare semantic / keyword / hybrid, saved to data/eval/results/
+python -m scripts.eval_retrieval --mode hybrid --k 3 --show-misses
 ```
 
-Chunks are embedded with `BAAI/bge-small-en-v1.5` via fastembed (ONNX on CPU, ~70 MB downloaded once). Search is exact cosine similarity in numpy: for ~100 chunks this takes well under a millisecond, so a vector database would add complexity without benefit. The index records which model built it and refuses to load with a different one.
+Three modes, chosen per request with `"mode"` in `POST /search` (default `hybrid`):
 
-Baseline on the 22 answerable questions in [data/eval/retrieval_questions.jsonl](data/eval/retrieval_questions.jsonl):
+- **semantic:** chunks embedded with `BAAI/bge-small-en-v1.5` via fastembed (ONNX on CPU, ~70 MB downloaded once); exact cosine similarity in numpy. For ~100 chunks this takes well under a millisecond, so a vector database would add complexity without benefit. The index records which model built it and refuses to load with a different one.
+- **keyword:** BM25, written from scratch (~60 lines). The tokenizer keeps identifiers like `E-106` or `AD-250-NPT` whole, and also indexes their parts.
+- **hybrid:** both rankings merged with Reciprocal Rank Fusion (RRF, k=60). RRF combines rank positions rather than raw scores, because cosine (0–1) and BM25 (0–30) scores aren't on comparable scales.
 
-| k = 5 | n | hit@k | recall@k | MRR |
+Results on the 22 answerable questions in [data/eval/retrieval_questions.jsonl](data/eval/retrieval_questions.jsonl). Each cell is hit@k / recall@k / MRR:
+
+| k = 5 | n | semantic | keyword | hybrid |
 |---|---|---|---|---|
-| overall | 22 | 0.91 | 0.80 | 0.58 |
-| similar devices (CAL-200 vs CAL-250) | 5 | 0.80 | 0.80 | 0.33 |
-| exact identifiers (E-106, AD-250-NPT) | 5 | 0.80 | 0.80 | 0.41 |
-| single fact | 7 | 1.00 | 1.00 | 0.69 |
-| multi-hop | 5 | 1.00 | 0.53 | 0.84 |
+| overall | 22 | 1.00 / 0.89 / 0.73 | 0.95 / 0.91 / 0.75 | **1.00 / 0.92 / 0.84** |
+| similar devices | 5 | 1.00 / 1.00 / 0.63 | 1.00 / 1.00 / 0.70 | 1.00 / 1.00 / 0.77 |
+| exact identifiers | 5 | 1.00 / 1.00 / 0.61 | 1.00 / 1.00 / 0.63 | 1.00 / 1.00 / 0.65 |
+| single fact | 7 | 1.00 / 1.00 / 0.81 | 1.00 / 1.00 / 1.00 | 1.00 / 1.00 / 1.00 |
+| multi-hop | 5 | 1.00 / 0.53 / 0.84 | 0.80 / 0.60 / 0.57 | 1.00 / 0.63 / 0.87 |
 
-Weak spots: near-identical devices and exact identifiers (low MRR), and multi-hop questions, which find one of the needed documents but not all. Similarity scores also can't tell an unanswerable question apart (0.58–0.79 vs 0.70–0.87 for answerable ones).
+Hybrid has the best overall MRR (0.84 vs 0.73 semantic), meaning the right chunk ranks higher. The remaining weak spot is **multi-hop recall (0.63)**: questions that need 2–3 documents usually retrieve only some of them. Similarity scores also can't tell an unanswerable question apart from an answerable one.
+
+Labels are **evidence groups**: a question needs one chunk from each group, and any chunk in a group counts, because the same fact often appears in several chunks. The Day 7 labels listed only one chunk per fact, which under-reported semantic search (MRR 0.58 instead of 0.73); they were corrected on Day 8.
 
 ## Configuration
 
@@ -116,7 +123,8 @@ app/
   pricing.py    Token prices and cost estimates
   ingest.py     Load, clean and chunk the corpus (Day 6)
   embeddings.py Embedder interface + local fastembed model (Day 7)
-  retrieval.py  Vector index: build, save/load, cosine search (Day 7)
+  retrieval.py  Vector index, semantic/keyword/hybrid retrievers, RRF (Days 7–8)
+  keyword.py    BM25 keyword search and tokenizer (Day 8)
   retrieval_eval.py  hit@k, recall@k, MRR (Day 7)
 scripts/
   tool_demo.py  Manual tool-calling loop (Day 4)
