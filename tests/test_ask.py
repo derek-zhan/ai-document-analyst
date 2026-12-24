@@ -7,6 +7,7 @@ import pytest
 
 from app.analyzers import MalformedModelOutput
 from app.answering import (
+    ABSTAIN_MESSAGE,
     ClaudeAnswerer,
     DraftAnswer,
     Evidence,
@@ -14,7 +15,9 @@ from app.answering import (
     OpenAIAnswerer,
     SearchHit,
     StubSearcher,
+    answer_question,
     build_prompt,
+    check_evidence,
     get_answerer,
 )
 
@@ -112,3 +115,54 @@ def test_get_answerer_selects_provider(monkeypatch, use_llm, provider, expected)
     monkeypatch.setenv("USE_LLM", use_llm)
     monkeypatch.setenv("LLM_PROVIDER", provider)
     assert isinstance(get_answerer(), expected)
+
+
+# --- Step 3: checking evidence and abstaining ----------------------------------
+
+async def ask_with(draft, hits=HITS):
+    client, calls = fake_claude_client(parsed_output=draft)
+    result, usage = await answer_question("Warm-up?", hits, ClaudeAnswerer(client=client, model="claude-opus-5-5"))
+    return result, usage, calls
+
+
+async def test_verified_quote_becomes_a_citation_with_source_and_page():
+    result, _, _ = await ask_with(GOOD_DRAFT)
+    assert not result.abstained
+    assert [c.model_dump() for c in result.citations] == [
+        {"source": "cal-200-user-manual.pdf", "page": 3, "quote": WARM_UP_QUOTE}
+    ]
+
+
+def test_quote_check_ignores_spacing_and_case_and_removes_duplicates():
+    draft = DraftAnswer(can_answer=True, answer="x", evidence=[
+        Evidence(passage=1, quote="POWER for 2 seconds.\n\n2.  allow the instrument"),
+        Evidence(passage=1, quote=WARM_UP_QUOTE),
+        Evidence(passage=1, quote=WARM_UP_QUOTE),
+    ])
+    assert len(check_evidence(draft, HITS)) == 2
+
+
+@pytest.mark.parametrize("evidence", [
+    [],
+    [Evidence(passage=1, quote="warm up for 15 minutes")],  # altered number
+    [Evidence(passage=2, quote=WARM_UP_QUOTE)],  # real quote, wrong passage
+    [Evidence(passage=0, quote=WARM_UP_QUOTE)],
+    [Evidence(passage=99, quote=WARM_UP_QUOTE)],
+    [Evidence(passage=1, quote="  ")],
+])
+async def test_confident_answer_without_real_evidence_becomes_abstention(evidence):
+    result, usage, _ = await ask_with(DraftAnswer(can_answer=True, answer="Trust me.", evidence=evidence))
+    assert (result.answer, result.abstained, result.citations) == (ABSTAIN_MESSAGE, True, [])
+    assert usage.input_tokens == 1000  # the call still cost money, so it is still reported
+
+
+async def test_model_that_declines_becomes_abstention():
+    result, _, _ = await ask_with(DraftAnswer(can_answer=False, answer="", evidence=[]))
+    assert result.abstained
+
+
+async def test_no_hits_abstains_without_calling_the_model():
+    result, usage, calls = await ask_with(GOOD_DRAFT, hits=[])
+    assert result.abstained
+    assert calls == []
+    assert usage.estimated_cost_usd == 0.0

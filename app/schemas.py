@@ -44,3 +44,15 @@ class AnalyzeResponse(Analysis):
 class Stats(BaseModel):
     word_count: int
     character_count: int
+
+
+class Citation(BaseModel):
+    source: str  # file name
+    page: int  # page number (row number for CSV files)
+    quote: str  # exact words from that page
+
+
+class GroundedAnswer(BaseModel):
+    answer: str
+    abstained: bool  # True = the documents did not contain (verifiable) evidence
+    citations: list[Citation]

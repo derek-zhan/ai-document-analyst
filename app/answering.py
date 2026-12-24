@@ -3,6 +3,7 @@
 Day 9, built step by step:
   Step 1  The search interface this module needs, plus a stub
   Step 2  Answerers: turn a question + passages into a draft answer with quotes
+  Step 3  Check every quote in code; abstain when no evidence survives
 """
 
 import json
@@ -13,7 +14,7 @@ from typing import Protocol
 from pydantic import BaseModel
 
 from app.analyzers import MalformedModelOutput, build_usage, refusal_fallback_kwargs
-from app.schemas import Usage
+from app.schemas import Citation, GroundedAnswer, Usage
 
 
 # --- Step 1: what we need from search -------------------------------------------
@@ -192,3 +193,42 @@ def get_answerer():
     if os.getenv("LLM_PROVIDER", "anthropic").lower() == "openai":
         return OpenAIAnswerer()
     return ClaudeAnswerer()
+
+
+# --- Step 3: check the evidence, or abstain -------------------------------------------
+
+ABSTAIN_MESSAGE = "I couldn't find the answer in the documents."
+
+
+def _normalize(text: str) -> str:
+    """Ignore differences in line breaks, spacing and case when comparing a quote."""
+    return " ".join(text.split()).lower()
+
+
+def check_evidence(draft: DraftAnswer, hits: list[SearchHit]) -> list[Citation]:
+    """Keep only quotes that really appear in the passage they point to."""
+    citations: list[Citation] = []
+    for item in draft.evidence:
+        if not 1 <= item.passage <= len(hits):
+            continue  # the model cited a passage that does not exist
+        hit = hits[item.passage - 1]
+        quote = _normalize(item.quote)
+        if not quote or quote not in _normalize(hit.text):
+            continue  # invented or altered quote
+        citation = Citation(source=hit.source, page=hit.page, quote=item.quote.strip())
+        if citation not in citations:
+            citations.append(citation)
+    return citations
+
+
+async def answer_question(question: str, hits: list[SearchHit], answerer) -> tuple[GroundedAnswer, Usage]:
+    """Draft an answer, then return it only if at least one quote checks out."""
+    abstention = GroundedAnswer(answer=ABSTAIN_MESSAGE, abstained=True, citations=[])
+    if not hits:  # nothing to read, so don't pay for a model call
+        return abstention, Usage(model="none", input_tokens=0, output_tokens=0, estimated_cost_usd=0.0)
+
+    draft, usage = await answerer.draft(question, hits)
+    citations = check_evidence(draft, hits) if draft.can_answer else []
+    if not citations or not draft.answer.strip():
+        return abstention, usage
+    return GroundedAnswer(answer=draft.answer, abstained=False, citations=citations), usage
