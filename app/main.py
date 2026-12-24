@@ -11,7 +11,15 @@ load_dotenv()
 from fastapi import Depends, FastAPI, HTTPException  # noqa: E402
 
 from app.analyzers import get_analyzer  # noqa: E402
-from app.schemas import AnalyzeRequest, AnalyzeResponse, Stats, StatsRequest  # noqa: E402
+from app.retrieval import get_retrievers  # noqa: E402
+from app.schemas import (  # noqa: E402
+    AnalyzeRequest,
+    AnalyzeResponse,
+    SearchRequest,
+    SearchResponse,
+    Stats,
+    StatsRequest,
+)
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("app")
@@ -56,3 +64,20 @@ async def analyze(request: AnalyzeRequest, analyzer=Depends(get_analyzer)):
 async def stats(request: StatsRequest):
     words = request.text.split()
     return Stats(word_count=len(words), character_count=len(request.text))
+
+
+@app.post("/search", response_model=SearchResponse)
+def search(request: SearchRequest, retrievers=Depends(get_retrievers)):
+    # Sync (def, not async def): embedding is CPU-bound, so FastAPI runs it in a thread
+    # pool instead of blocking the event loop.
+    started = time.perf_counter()
+    hits = retrievers[request.mode].search(request.query, request.k)
+    logger.info(
+        "search_ok mode=%s k=%d hits=%d top_score=%s latency_ms=%d",
+        request.mode,
+        request.k,
+        len(hits),
+        hits[0].score if hits else None,
+        round((time.perf_counter() - started) * 1000),
+    )
+    return SearchResponse(query=request.query, mode=request.mode, hits=hits)
