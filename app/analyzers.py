@@ -28,7 +28,7 @@ def refusal_fallback_kwargs(model: str) -> dict:
     return {"betas": ["server-side-fallback-2026-07-01"], "fallbacks": "default"}
 
 
-def _usage(model: str, input_tokens: int, output_tokens: int) -> Usage:
+def build_usage(model: str, input_tokens: int, output_tokens: int) -> Usage:
     return Usage(
         model=model,
         input_tokens=input_tokens,
@@ -75,7 +75,7 @@ class ClaudeAnalyzer:
         if response.parsed_output is None:
             raise MalformedModelOutput(f"No structured analysis (stop_reason={response.stop_reason})")
         # response.model is the model that actually answered (may be a fallback model).
-        return response.parsed_output, _usage(
+        return response.parsed_output, build_usage(
             response.model, response.usage.input_tokens, response.usage.output_tokens
         )
 
@@ -100,7 +100,7 @@ class OpenAIAnalyzer:
         )
         if response.output_parsed is None:
             raise MalformedModelOutput("No structured analysis")
-        return response.output_parsed, _usage(
+        return response.output_parsed, build_usage(
             response.model, response.usage.input_tokens, response.usage.output_tokens
         )
 
