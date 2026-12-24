@@ -44,3 +44,28 @@ class AnalyzeResponse(Analysis):
 class Stats(BaseModel):
     word_count: int
     character_count: int
+
+
+class SearchRequest(BaseModel):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=500)]
+    k: int = Field(default=5, ge=1, le=20)
+    mode: Literal["semantic", "keyword", "hybrid"] = "hybrid"
+
+
+class SearchHit(BaseModel):
+    """One retrieved chunk. id/source/page are what a RAG answer will cite (Day 9)."""
+
+    id: str
+    source: str
+    page: int
+    title: str
+    text: str
+    # Higher = better, but the scale depends on the mode: cosine similarity (semantic),
+    # BM25 score (keyword) or RRF score (hybrid). Compare scores within one mode only.
+    score: float
+
+
+class SearchResponse(BaseModel):
+    query: str
+    mode: str
+    hits: list[SearchHit]

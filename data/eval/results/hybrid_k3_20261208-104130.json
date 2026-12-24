@@ -1,0 +1,538 @@
+{
+  "summary": {
+    "overall": {
+      "n": 22,
+      "hit": 0.955,
+      "recall": 0.848,
+      "mrr": 0.826
+    },
+    "similar_devices": {
+      "n": 5,
+      "hit": 1.0,
+      "recall": 1.0,
+      "mrr": 0.767
+    },
+    "exact_id": {
+      "n": 5,
+      "hit": 0.8,
+      "recall": 0.8,
+      "mrr": 0.6
+    },
+    "single_fact": {
+      "n": 7,
+      "hit": 1.0,
+      "recall": 1.0,
+      "mrr": 1.0
+    },
+    "multi_hop": {
+      "n": 5,
+      "hit": 1.0,
+      "recall": 0.533,
+      "mrr": 0.867
+    }
+  },
+  "results": [
+    {
+      "id": "q01",
+      "category": "similar_devices",
+      "question": "What is the warm-up time of the CAL-200?",
+      "evidence": [
+        [
+          "cal-200-user-manual.pdf#p3#c0",
+          "cal-200-user-manual.pdf#p2#c0",
+          "cal-200-user-manual.pdf#p5#c1",
+          "sop-014-pressure-calibration.md#p1#c2",
+          "cal-250-datasheet.pdf#p2#c0"
+        ]
+      ],
+      "retrieved": [
+        "cal-200-user-manual.pdf#p5#c1",
+        "cal-200-user-manual.pdf#p2#c1",
+        "cal-200-user-manual.pdf#p3#c0"
+      ],
+      "top_score": 0.0325,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q02",
+      "category": "similar_devices",
+      "question": "How long must the CAL-250 warm up before use?",
+      "evidence": [
+        [
+          "cal-250-datasheet.pdf#p1#c1",
+          "cal-250-datasheet.pdf#p2#c0",
+          "sop-014-pressure-calibration.md#p1#c2"
+        ]
+      ],
+      "retrieved": [
+        "cal-250-datasheet.pdf#p2#c0",
+        "cal-200-user-manual.pdf#p3#c0",
+        "cal-250-datasheet.pdf#p1#c1"
+      ],
+      "top_score": 0.0318,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q03",
+      "category": "similar_devices",
+      "question": "What is the accuracy of the CAL-250?",
+      "evidence": [
+        [
+          "cal-250-datasheet.pdf#p1#c0",
+          "cal-250-datasheet.pdf#p1#c1"
+        ]
+      ],
+      "retrieved": [
+        "cal-250-datasheet.pdf#p1#c0",
+        "cal-250-datasheet.pdf#p2#c0",
+        "cal-250-datasheet.pdf#p1#c1"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q04",
+      "category": "similar_devices",
+      "question": "What pressure range and accuracy does the CAL-200 have?",
+      "evidence": [
+        [
+          "cal-200-user-manual.pdf#p2#c0"
+        ]
+      ],
+      "retrieved": [
+        "cal-250-datasheet.pdf#p1#c0",
+        "cal-250-datasheet.pdf#p2#c0",
+        "cal-200-user-manual.pdf#p2#c0"
+      ],
+      "top_score": 0.032,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 0.3333333333333333
+    },
+    {
+      "id": "q05",
+      "category": "similar_devices",
+      "question": "What type of pressure port does the CAL-250 have?",
+      "evidence": [
+        [
+          "cal-250-datasheet.pdf#p1#c1",
+          "cal-250-datasheet.pdf#p2#c0"
+        ]
+      ],
+      "retrieved": [
+        "cal-250-datasheet.pdf#p1#c0",
+        "cal-250-datasheet.pdf#p2#c0",
+        "cal-250-datasheet.pdf#p1#c1"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "q06",
+      "category": "exact_id",
+      "question": "What does error E-106 mean and how do I fix it?",
+      "evidence": [
+        [
+          "cal-200-user-manual.pdf#p4#c1",
+          "service-bulletin-sb-2026-07.md#p1#c1",
+          "service-bulletin-sb-2026-07.md#p1#c2"
+        ]
+      ],
+      "retrieved": [
+        "cal-200-quick-start-card-rev-b.txt#p1#c1",
+        "cal-200-user-manual.pdf#p4#c1",
+        "cal-200-user-manual.pdf#p4#c0"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "q07",
+      "category": "exact_id",
+      "question": "What should I do when the calibrator shows E-101?",
+      "evidence": [
+        [
+          "cal-200-user-manual.pdf#p4#c0"
+        ]
+      ],
+      "retrieved": [
+        "cal-200-quick-start-card-rev-b.txt#p1#c0",
+        "cal-200-user-manual.pdf#p4#c0",
+        "cal-200-user-manual.pdf#p1#c1"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 0.5
+    },
+    {
+      "id": "q08",
+      "category": "exact_id",
+      "question": "What is OK-200-KIT?",
+      "evidence": [
+        [
+          "cal-200-user-manual.pdf#p5#c0"
+        ]
+      ],
+      "retrieved": [
+        "cal-200-user-manual.pdf#p5#c0",
+        "cal-250-datasheet.pdf#p2#c1",
+        "cal-200-user-manual.pdf#p1#c0"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q09",
+      "category": "exact_id",
+      "question": "What is the part number AD-250-NPT?",
+      "evidence": [
+        [
+          "cal-250-datasheet.pdf#p2#c0",
+          "cal-250-datasheet.pdf#p2#c1"
+        ]
+      ],
+      "retrieved": [
+        "cal-250-datasheet.pdf#p2#c1",
+        "asset-register.csv#p2#c0",
+        "cal-250-datasheet.pdf#p2#c0"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q10",
+      "category": "exact_id",
+      "question": "By when must snubber SNB-310 be installed?",
+      "evidence": [
+        [
+          "safety-notice-prs-310-overpressure.md#p1#c1"
+        ]
+      ],
+      "retrieved": [
+        "cal-report-prs310-31077.pdf#p2#c1",
+        "prs-310-manual.pdf#p2#c0",
+        "prs-310-manual.pdf#p3#c1"
+      ],
+      "top_score": 0.0325,
+      "hit": 0.0,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "q11",
+      "category": "single_fact",
+      "question": "What happens to a PRS-310 exposed to more than 525 bar?",
+      "evidence": [
+        [
+          "prs-310-manual.pdf#p3#c1",
+          "safety-notice-prs-310-overpressure.md#p1#c1",
+          "safety-notice-prs-310-overpressure.md#p1#c2"
+        ]
+      ],
+      "retrieved": [
+        "prs-310-manual.pdf#p3#c1",
+        "safety-notice-prs-310-overpressure.md#p1#c1",
+        "prs-310-manual.pdf#p1#c1"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q12",
+      "category": "single_fact",
+      "question": "How often must the THM-050 be calibrated?",
+      "evidence": [
+        [
+          "thm-050-manual.pdf#p1#c0",
+          "thm-050-manual.pdf#p1#c1",
+          "thm-050-manual.pdf#p2#c1"
+        ]
+      ],
+      "retrieved": [
+        "thm-050-manual.pdf#p1#c0",
+        "thm-050-manual.pdf#p2#c1",
+        "thm-050-manual.pdf#p2#c0"
+      ],
+      "top_score": 0.0325,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q13",
+      "category": "single_fact",
+      "question": "Which CAL-200 serial numbers are affected by the firmware temperature compensation fault?",
+      "evidence": [
+        [
+          "service-bulletin-sb-2026-07.md#p1#c0"
+        ]
+      ],
+      "retrieved": [
+        "service-bulletin-sb-2026-07.md#p1#c0",
+        "service-bulletin-sb-2026-07.md#p1#c1",
+        "service-bulletin-sb-2026-07.md#p1#c2"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q14",
+      "category": "single_fact",
+      "question": "What test uncertainty ratio does the pressure calibration procedure require?",
+      "evidence": [
+        [
+          "sop-014-pressure-calibration.md#p1#c1"
+        ]
+      ],
+      "retrieved": [
+        "sop-014-pressure-calibration.md#p1#c1",
+        "sop-014-pressure-calibration.md#p1#c2",
+        "sop-014-pressure-calibration.md#p1#c3"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q15",
+      "category": "single_fact",
+      "question": "What happens to the calibration interval after an out-of-tolerance result?",
+      "evidence": [
+        [
+          "sop-022-out-of-tolerance.md#p1#c2"
+        ]
+      ],
+      "retrieved": [
+        "sop-022-out-of-tolerance.md#p1#c2",
+        "cal-report-prs310-31077.pdf#p2#c2",
+        "sop-022-out-of-tolerance.md#p1#c0"
+      ],
+      "top_score": 0.0323,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q16",
+      "category": "single_fact",
+      "question": "How large was the as-found deviation of sensor PRS310-31077?",
+      "evidence": [
+        [
+          "cal-report-prs310-31077.pdf#p1#c2"
+        ]
+      ],
+      "retrieved": [
+        "cal-report-prs310-31077.pdf#p1#c2",
+        "prs-310-manual.pdf#p3#c0",
+        "cal-report-prs310-31077.pdf#p1#c0"
+      ],
+      "top_score": 0.0323,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q17",
+      "category": "single_fact",
+      "question": "When does a temperature probe need an ice-point check?",
+      "evidence": [
+        [
+          "sop-031-temperature-probe-calibration.md#p1#c2",
+          "thm-050-manual.pdf#p2#c1"
+        ]
+      ],
+      "retrieved": [
+        "sop-031-temperature-probe-calibration.md#p1#c2",
+        "sop-031-temperature-probe-calibration.md#p1#c1",
+        "thm-050-manual.pdf#p2#c1"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q18",
+      "category": "multi_hop",
+      "question": "Is calibrator CAL200-20418 affected by service bulletin SB-2026-07?",
+      "evidence": [
+        [
+          "asset-register.csv#p1#c0",
+          "cal-report-cal200-20418.pdf#p1#c0"
+        ],
+        [
+          "service-bulletin-sb-2026-07.md#p1#c0"
+        ]
+      ],
+      "retrieved": [
+        "service-bulletin-sb-2026-07.md#p1#c0",
+        "service-bulletin-sb-2026-07.md#p1#c2",
+        "service-bulletin-sb-2026-07.md#p1#c1"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 0.5,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q19",
+      "category": "multi_hop",
+      "question": "Which of our installed PRS-310 sensors come from the defective diaphragm batch?",
+      "evidence": [
+        [
+          "supplier-letter-diaphragm-batch.md#p1#c0"
+        ],
+        [
+          "asset-register.csv#p3#c0"
+        ],
+        [
+          "asset-register.csv#p5#c0"
+        ]
+      ],
+      "retrieved": [
+        "supplier-letter-diaphragm-batch.md#p1#c1",
+        "prs-310-manual.pdf#p1#c0",
+        "supplier-letter-diaphragm-batch.md#p1#c0"
+      ],
+      "top_score": 0.0325,
+      "hit": 1.0,
+      "recall": 0.3333333333333333,
+      "reciprocal_rank": 0.3333333333333333
+    },
+    {
+      "id": "q20",
+      "category": "multi_hop",
+      "question": "Was the reference standard used for PRS310-31077 accurate enough under SOP-014?",
+      "evidence": [
+        [
+          "cal-report-prs310-31077.pdf#p1#c1"
+        ],
+        [
+          "sop-014-pressure-calibration.md#p1#c1"
+        ],
+        [
+          "cal-250-datasheet.pdf#p1#c0",
+          "cal-250-datasheet.pdf#p1#c1"
+        ]
+      ],
+      "retrieved": [
+        "sop-014-pressure-calibration.md#p1#c1",
+        "sop-014-pressure-calibration.md#p1#c3",
+        "cal-report-prs310-31102.txt#p1#c0"
+      ],
+      "top_score": 0.0328,
+      "hit": 1.0,
+      "recall": 0.3333333333333333,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q21",
+      "category": "multi_hop",
+      "question": "Was PRS310-31102 calibrated over its full range as the procedure requires?",
+      "evidence": [
+        [
+          "cal-report-prs310-31102.txt#p1#c1"
+        ],
+        [
+          "sop-014-pressure-calibration.md#p1#c1"
+        ]
+      ],
+      "retrieved": [
+        "sop-014-pressure-calibration.md#p1#c1",
+        "cal-report-prs310-31102.txt#p1#c0",
+        "cal-report-prs310-31102.txt#p1#c1"
+      ],
+      "top_score": 0.0323,
+      "hit": 1.0,
+      "recall": 1.0,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q22",
+      "category": "multi_hop",
+      "question": "Which assets are overdue for calibration but still in service?",
+      "evidence": [
+        [
+          "asset-register.csv#p2#c0"
+        ],
+        [
+          "asset-register.csv#p7#c0"
+        ]
+      ],
+      "retrieved": [
+        "asset-register.csv#p2#c0",
+        "asset-register.csv#p5#c0",
+        "asset-register.csv#p4#c0"
+      ],
+      "top_score": 0.0309,
+      "hit": 1.0,
+      "recall": 0.5,
+      "reciprocal_rank": 1.0
+    },
+    {
+      "id": "q23",
+      "category": "unanswerable",
+      "question": "How much does a CAL-200 cost?",
+      "evidence": [],
+      "retrieved": [
+        "cal-250-datasheet.pdf#p2#c0",
+        "cal-200-user-manual.pdf#p1#c0",
+        "cal-200-user-manual.pdf#p3#c0"
+      ],
+      "top_score": 0.032,
+      "hit": 0.0,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "q24",
+      "category": "unanswerable",
+      "question": "Who is the QA manager?",
+      "evidence": [],
+      "retrieved": [
+        "asset-register.csv#p3#c0",
+        "sop-022-out-of-tolerance.md#p1#c1",
+        "cal-report-prs310-31077.pdf#p2#c2"
+      ],
+      "top_score": 0.032,
+      "hit": 0.0,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0
+    },
+    {
+      "id": "q25",
+      "category": "unanswerable",
+      "question": "What is the PRS-310 accuracy at 400 bar?",
+      "evidence": [],
+      "retrieved": [
+        "prs-310-manual.pdf#p1#c1",
+        "prs-310-manual.pdf#p1#c0",
+        "safety-notice-prs-310-overpressure.md#p1#c1"
+      ],
+      "top_score": 0.0323,
+      "hit": 0.0,
+      "recall": 0.0,
+      "reciprocal_rank": 0.0
+    }
+  ]
+}
