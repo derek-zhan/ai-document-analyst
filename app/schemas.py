@@ -46,6 +46,26 @@ class Stats(BaseModel):
     character_count: int
 
 
+class Citation(BaseModel):
+    source: str  # file name
+    page: int  # page number (row number for CSV files)
+    quote: str  # exact words from that page
+
+
+class GroundedAnswer(BaseModel):
+    answer: str
+    abstained: bool  # True = the documents did not contain (verifiable) evidence
+    citations: list[Citation]
+
+
+class AskRequest(BaseModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+
+
+class AskResponse(GroundedAnswer):
+    usage: Usage
+
+
 class SearchRequest(BaseModel):
     query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=500)]
     k: int = Field(default=5, ge=1, le=20)
