@@ -4,6 +4,7 @@ Day 9, built step by step:
   Step 1  The search interface this module needs, plus a stub
   Step 2  Answerers: turn a question + passages into a draft answer with quotes
   Step 3  Check every quote in code; abstain when no evidence survives
+  Step 4  POST /ask (the route is in app/main.py)
 """
 
 import json

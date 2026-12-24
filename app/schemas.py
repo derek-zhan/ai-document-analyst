@@ -56,3 +56,11 @@ class GroundedAnswer(BaseModel):
     answer: str
     abstained: bool  # True = the documents did not contain (verifiable) evidence
     citations: list[Citation]
+
+
+class AskRequest(BaseModel):
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=500)]
+
+
+class AskResponse(GroundedAnswer):
+    usage: Usage

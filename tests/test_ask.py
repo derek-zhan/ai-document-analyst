@@ -4,6 +4,7 @@ import json
 from types import SimpleNamespace
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app.analyzers import MalformedModelOutput
 from app.answering import (
@@ -19,7 +20,9 @@ from app.answering import (
     build_prompt,
     check_evidence,
     get_answerer,
+    get_searcher,
 )
+from app.main import app
 
 HITS = StubSearcher().search("anything")
 WARM_UP_QUOTE = "warm up for 30 minutes"
@@ -166,3 +169,57 @@ async def test_no_hits_abstains_without_calling_the_model():
     assert result.abstained
     assert calls == []
     assert usage.estimated_cost_usd == 0.0
+
+
+# --- Step 4: POST /ask ---------------------------------------------------------
+
+@pytest.fixture
+def api():
+    app.dependency_overrides[get_searcher] = StubSearcher
+    yield TestClient(app)
+    app.dependency_overrides.clear()
+
+
+def test_ask_returns_a_cited_answer(api):
+    response = api.post("/ask", json={"question": "How long is the CAL-200 warm-up?"})
+    assert response.status_code == 200
+    body = response.json()
+    assert "30 minutes" in body["answer"]
+    assert body["abstained"] is False
+    assert (body["citations"][0]["source"], body["citations"][0]["page"]) == ("cal-200-user-manual.pdf", 3)
+    assert body["usage"]["model"] == "mock"
+
+
+def test_ask_abstains_when_evidence_is_missing(api):
+    body = api.post("/ask", json={"question": "What is the price of a CAL-200?"}).json()
+    assert body["abstained"] is True
+    assert body["answer"] == ABSTAIN_MESSAGE
+    assert body["citations"] == []
+
+
+@pytest.mark.parametrize("payload", [{}, {"question": "  a  "}, {"question": "a" * 501}])
+def test_ask_rejects_invalid_questions(api, payload):
+    assert api.post("/ask", json=payload).status_code == 422
+
+
+def test_ask_search_failure_returns_503_without_details(api, caplog):
+    class BrokenSearcher:
+        def search(self, query, k=5):
+            raise ConnectionError("secret database address")
+
+    app.dependency_overrides[get_searcher] = BrokenSearcher
+    response = api.post("/ask", json={"question": "Warm-up time?"})
+    assert (response.status_code, response.json()) == (503, {"detail": "Search service unavailable"})
+    assert "ask_failed stage=search error=ConnectionError" in caplog.text
+    assert "secret" not in caplog.text
+
+
+def test_ask_model_failure_returns_502_without_details(api, caplog):
+    class BrokenAnswerer:
+        async def draft(self, question, hits):
+            raise RuntimeError("secret provider detail")
+
+    app.dependency_overrides[get_answerer] = BrokenAnswerer
+    response = api.post("/ask", json={"question": "Warm-up time?"})
+    assert (response.status_code, response.json()) == (502, {"detail": "Answer service unavailable"})
+    assert "secret" not in caplog.text
