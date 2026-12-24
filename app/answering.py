@@ -8,40 +8,44 @@ from typing import Protocol
 
 from pydantic import BaseModel
 
-from app.ingest import Chunk
-
 
 # --- Step 1: what we need from search -------------------------------------------
 
 class SearchHit(BaseModel):
-    """One search result: a chunk (which knows its source and page) and how well it matched."""
+    """One search result: a passage, where it came from, and how well it matched."""
 
-    chunk: Chunk
-    score: float  # higher = better match
+    id: str
+    source: str
+    page: int
+    title: str
+    text: str
+    score: float  # higher = better; the scale depends on the search method
 
 
 class Searcher(Protocol):
     """Anything with this method can feed /ask (like a C# interface, but matched by shape:
     a class does not have to declare that it implements it)."""
 
-    async def search(self, query: str, k: int = 5) -> list[SearchHit]: ...
+    def search(self, query: str, k: int = 5) -> list[SearchHit]: ...
 
 
 class StubSearcher:
     """Temporary stand-in for semantic search. It ignores the question and always returns
     the same passages, so the answering code has to notice when they don't help."""
 
-    async def search(self, query: str, k: int = 5) -> list[SearchHit]:
-        warm_up = Chunk(
-            source="cal-200-user-manual.pdf", page=3, index=0, title="CAL-200 Pressure Calibrator - User Manual",
+    def search(self, query: str, k: int = 5) -> list[SearchHit]:
+        warm_up = SearchHit(
+            id="cal-200-user-manual.pdf#p3#c0", source="cal-200-user-manual.pdf", page=3, score=0.8,
+            title="CAL-200 Pressure Calibrator - User Manual",
             text="4.1 Start-up\n1. Press and hold POWER for 2 seconds.\n"
-                 "2. Allow the instrument to warm up for 30 minutes before use.",
+                 "2. Allow the instrument to warm up for 30 minutes before taking calibration readings.",
         )
-        interval = Chunk(
-            source="sop-022-out-of-tolerance.md", page=1, index=2, title="SOP-022 Out-of-Tolerance Handling",
+        interval = SearchHit(
+            id="sop-022-out-of-tolerance.md#p1#c2", source="sop-022-out-of-tolerance.md", page=1, score=0.4,
+            title="SOP-022 Out-of-Tolerance Handling",
             text="## 4. Corrective actions\n- After an OOT, halve the calibration interval for that unit.",
         )
-        return [SearchHit(chunk=warm_up, score=0.8), SearchHit(chunk=interval, score=0.4)][:k]
+        return [warm_up, interval][:k]
 
 
 def get_searcher() -> Searcher:
