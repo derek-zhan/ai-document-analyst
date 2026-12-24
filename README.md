@@ -53,6 +53,7 @@ Response (real-LLM mode):
 |---|---|
 | `GET /health` | Liveness check |
 | `POST /analyze` | Analyze a document (10–20,000 characters) |
+| `POST /ask` | Answer a question from the documents, with cited quotes, or abstain |
 | `POST /stats` | Word and character counts |
 | `POST /search` | Search the corpus: `{"query": "...", "k": 5, "mode": "hybrid"}` (or `semantic`, `keyword`) |
 
@@ -84,6 +85,17 @@ Results on the 22 answerable questions in [data/eval/retrieval_questions.jsonl](
 Hybrid has the best overall MRR (0.84 vs 0.73 semantic), meaning the right chunk ranks higher. The remaining weak spot is **multi-hop recall (0.63)**: questions that need 2–3 documents usually retrieve only some of them. Similarity scores also can't tell an unanswerable question apart from an answerable one.
 
 Labels are **evidence groups**: a question needs one chunk from each group, and any chunk in a group counts, because the same fact often appears in several chunks. The Day 7 labels listed only one chunk per fact, which under-reported semantic search (MRR 0.58 instead of 0.73); they were corrected on Day 8.
+
+## Ask a question
+
+Needs the search index (see above). `USE_LLM` picks the answerer: a simple rule-based mock by default, a real model when set to `1`.
+
+```bash
+curl -X POST http://127.0.0.1:8000/ask -H 'Content-Type: application/json' \
+  -d '{"question":"How long must the CAL-250 warm up before use?"}'
+```
+
+The response has `answer`, `abstained`, `citations` (`source`, `page`, `quote`) and `usage`. Every quote is checked in code against the passage it cites; if none survives, the service abstains instead of answering. The check proves that a quote exists, not that it supports the answer; that needs the Day 10 evaluation.
 
 ## Configuration
 

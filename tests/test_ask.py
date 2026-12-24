@@ -1,6 +1,7 @@
 """Tests for grounded answering and POST /ask. No network, no database, no cost."""
 
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -14,15 +15,37 @@ from app.answering import (
     Evidence,
     MockAnswerer,
     OpenAIAnswerer,
-    SearchHit,
-    StubSearcher,
     answer_question,
     build_prompt,
     check_evidence,
     get_answerer,
     get_searcher,
 )
+from app.ingest import chunk_pages, load_corpus
 from app.main import app
+from app.retrieval import KeywordRetriever, get_retrievers
+from app.schemas import SearchHit
+
+
+class StubSearcher:
+    """Ignores the question and always returns the same two passages, so the answering
+    code has to notice when they don't help."""
+
+    def search(self, query, k=5):
+        return [
+            SearchHit(
+                id="cal-200-user-manual.pdf#p3#c0", source="cal-200-user-manual.pdf", page=3, score=0.8,
+                title="CAL-200 Pressure Calibrator - User Manual",
+                text="4.1 Start-up\n1. Press and hold POWER for 2 seconds.\n"
+                     "2. Allow the instrument to warm up for 30 minutes before taking calibration readings.",
+            ),
+            SearchHit(
+                id="sop-022-out-of-tolerance.md#p1#c2", source="sop-022-out-of-tolerance.md", page=1, score=0.4,
+                title="SOP-022 Out-of-Tolerance Handling",
+                text="## 4. Corrective actions\n- After an OOT, halve the calibration interval for that unit.",
+            ),
+        ][:k]
+
 
 HITS = StubSearcher().search("anything")
 WARM_UP_QUOTE = "warm up for 30 minutes"
@@ -42,16 +65,6 @@ def fake_claude_client(parsed_output=GOOD_DRAFT, stop_reason="end_turn"):
         )
 
     return SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(parse=parse))), calls
-
-
-# --- Step 1: search interface ------------------------------------------------
-
-
-def test_stub_search_returns_hits_with_source_and_page_best_first():
-    hits = StubSearcher().search("anything")
-    assert (hits[0].source, hits[0].page) == ("cal-200-user-manual.pdf", 3)
-    assert [h.score for h in hits] == sorted((h.score for h in hits), reverse=True)
-    assert len(StubSearcher().search("anything", k=1)) == 1
 
 
 # --- Step 2: answerers -------------------------------------------------------
@@ -223,3 +236,29 @@ def test_ask_model_failure_returns_502_without_details(api, caplog):
     response = api.post("/ask", json={"question": "Warm-up time?"})
     assert (response.status_code, response.json()) == (502, {"detail": "Answer service unavailable"})
     assert "secret" not in caplog.text
+
+
+# --- Step 5: real search -----------------------------------------------------------
+
+def test_ask_uses_the_hybrid_retriever():
+    hybrid = StubSearcher()
+    assert get_searcher({"semantic": None, "keyword": None, "hybrid": hybrid}) is hybrid
+
+
+@pytest.fixture(scope="module")
+def corpus_search():
+    """Keyword search over the real corpus: real passages, no embedding model to download."""
+    pages, _ = load_corpus(Path(__file__).parent.parent / "data" / "corpus")
+    return KeywordRetriever(chunk_pages(pages))
+
+
+def test_ask_over_the_real_corpus_cites_or_abstains(corpus_search):
+    app.dependency_overrides[get_retrievers] = lambda: {"hybrid": corpus_search}
+    try:
+        api = TestClient(app)
+        cited = api.post("/ask", json={"question": "What does error E-106 mean?"}).json()
+        missing = api.post("/ask", json={"question": "Who is the QA manager?"}).json()
+    finally:
+        app.dependency_overrides.clear()
+    assert "E-106" in cited["citations"][0]["quote"]
+    assert missing["abstained"] is True
