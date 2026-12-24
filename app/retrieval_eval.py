@@ -28,6 +28,7 @@ class EvalQuestion(BaseModel):
     category: str
     question: str
     evidence: list[list[str]]  # groups of chunk IDs; empty = the corpus can't answer it
+    answer: str = ""  # what a correct answer says; used to judge generated answers, not retrieval
 
     @property
     def answerable(self) -> bool:
